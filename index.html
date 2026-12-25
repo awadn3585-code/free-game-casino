@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>عجلة الحظ الترفيهية</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: #0f172a; color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 16px;
+    }
+    .card {
+      background: #1e293b; border-radius: 16px; padding: 20px;
+      width: 100%; max-width: 380px; box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    input {
+      width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px;
+      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px;
+    }
+    button {
+      width: 100%; padding: 14px; margin-top: 10px; border: none; border-radius: 12px;
+      background: #f59e0b; color: #0f172a; font-weight: bold; font-size: 17px; cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .secondary { background: #334155; color: #f8fafc; font-size: 14px; padding: 10px; }
+    .balance-box {
+      background: #0f172a; padding: 12px; border-radius: 12px;
+      margin-bottom: 16px; font-size: 18px; font-weight: bold; color: #38bdf8;
+    }
+    .wheel-wrap { position: relative; width: 280px; height: 280px; margin: 0 auto 16px; }
+    canvas { width: 100%; height: 100%; border-radius: 50%; border: 4px solid #f59e0b; }
+    .pointer {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 14px solid transparent;
+      border-right: 14px solid transparent; border-top: 24px solid #ef4444; z-index: 5;
+    }
+    #msg { margin-top: 10px; font-size: 15px; min-height: 22px; color: #fbbf24; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <div id="authSection" class="card">
+    <h2>🎡 عجلة الحظ الافتراضية</h2>
+    <p style="color:#94a3b8; font-size:14px;">سجّل بالبريد الإلكتروني واحصل على 1,000 نقطة افتراضية مجانًا</p>
+    <input type="email" id="email" placeholder="البريد الإلكتروني" />
+    <input type="password" id="password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
+    <button id="loginBtn">دخول / إنشاء حساب جديد</button>
+    <div id="authMsg" style="color:#f87171; font-size:13px; margin-top:10px;"></div>
+  </div>
+
+  <div id="gameSection" class="card hidden">
+    <div class="balance-box">رصيدك الافتراضي: <span id="balance">0</span> نقطة</div>
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="300" height="300"></canvas>
+    </div>
+    <button id="spinBtn">أدر العجلة (تكلفة 50 نقطة)</button>
+    <div id="msg"></div>
+    <button id="logoutBtn" class="secondary">تسجيل الخروج</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://gstatic.com";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCR_reAHj87zez0M5szQW7hVVbT7M3U7eY",
+      authDomain: "https://firebaseapp.com",
+      projectId: "free-game-casino",
+      storageBucket: "free-game-casino.firebasestorage.app",
+      messagingSenderId: "963467176071",
+      appId: "1:963467176071:web:5fccbacc91b9259e8c7022",
+      measurementId: "G-JHFQ3FYQS2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const prizes = new Array(0, 100, 20, 250, 0, 150, 500, 50);
+    const colors = ["#334155", "#0284c7", "#475569", "#d97706", "#334155", "#059669", "#dc2626", "#7c3aed"];
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    let currentAngle = 0;
+    let isSpinning = false;
+    let currentPoints = 0;
+    let currentUser = null;
+
+    function drawWheel() {
+      const arc = (2 * Math.PI) / prizes.length;
+      ctx.clearRect(0, 0, 300, 300);
+      for (let i = 0; i < prizes.length; i++) {
+        const angle = currentAngle + i * arc;
+        ctx.beginPath();
+        ctx.fillStyle = colors[i];
+        ctx.moveTo(150, 150);
+        ctx.arc(150, 150, 145, angle, angle + arc);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(150, 150);
+        ctx.rotate(angle + arc / 2);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 16px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(prizes[i] + " نقطة", 130, 6);
+        ctx.restore();
+      }
+    }
+    drawWheel();
+
+    document.getElementById("loginBtn").onclick = async () => {
+      const email = document.getElementById("email").value.trim();
+      const pass = document.getElementById("password").value;
+      const authMsg = document.getElementById("authMsg");
+      authMsg.textContent = "جاري التحقق...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
+          try {
+            const cred = await createUserWithEmailAndPassword(auth, email, pass);
+            await setDoc(doc(db, "users", cred.user.uid), { email, points: 1000 });
+          } catch (e) {
+            authMsg.textContent = "تأكد من صحة البريد وأن كلمة المرور 6 أحرف على الأقل.";
+          }
+        } else {
+          authMsg.textContent = "حدث خطأ: " + err.message;
+        }
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        const ref = doc(db, "users", user.uid);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          await setDoc(ref, { email: user.email, points: 1000 });
+          currentPoints = 1000;
+        } else {
+          currentPoints = snap.data().points;
+        }
+        document.getElementById("balance").textContent = currentPoints;
+        document.getElementById("authSection").classList.add("hidden");
+        document.getElementById("gameSection").classList.remove("hidden");
+      } else {
+        document.getElementById("authSection").classList.remove("hidden");
+        document.getElementById("gameSection").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("spinBtn").onclick = async () => {
+      if (isSpinning || currentPoints < 50) {
+        if (currentPoints < 50) document.getElementById("msg").textContent = "رصيدك أقل من 50 نقطة!";
+        return;
+      }
+      isSpinning = true;
+      document.getElementById("spinBtn").disabled = true;
+      document.getElementById("msg").textContent = "حظًا موفقًا...";
+
+      currentPoints -= 50;
+      document.getElementById("balance").textContent = currentPoints;
+
+      const winIndex = Math.floor(Math.random() * prizes.length);
+      const sliceDeg = 360 / prizes.length;
+      const targetDeg = 360 * 5 + (270 - (winIndex * sliceDeg + sliceDeg / 2));
+      const targetRad = (targetDeg * Math.PI) / 180;
+      const startRad = currentAngle;
+      const duration = 3500;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 3);
+        currentAngle = startRad + (targetRad - startRad) * ease;
+        drawWheel();
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          currentAngle %= 2 * Math.PI;
+          const won = prizes[winIndex];
+          currentPoints += won;
+          document.getElementById("balance").textContent = currentPoints;
+          document.getElementById("msg").textContent = won > 0 ? `مبروك! ربحت ${won} نقطة 🎉` : "حظ أوفر في المرة القادمة!";
+          updateDoc(doc(db, "users", currentUser.uid), { points: currentPoints });
+          isSpinning = false;
+          document.getElementById("spinBtn").disabled = false;
+        }
+      }
+      requestAnimationFrame(animate);
+    };
+
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+  </script>
+</body>
+</html>
