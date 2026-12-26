@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#071d4a" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><text y=%2250%22 font-size=%2250%22>🎰</text></svg>" />
   <title>نادي الألعاب الافتراضي</title>
   <style>
     :root {
@@ -353,29 +354,10 @@
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCR_reAHj87zez0M5szQW7hVVbT7M3U7eY",
-      authDomain: "free-game-casino.firebaseapp.com",
-      projectId: "free-game-casino",
-      storageBucket: "free-game-casino.firebasestorage.app",
-      messagingSenderId: "963467176071",
-      appId: "1:963467176071:web:5fccbacc91b9259e8c7022",
-      measurementId: "G-JHFQ3FYQS2"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const functions = getFunctions(app, "us-central1");
-    const initializeWallet = httpsCallable(functions, "initializeWallet");
-    const playTableGame = httpsCallable(functions, "playTableGame");
-
-    let currentUser = null;
+    let currentUser = localStorage.getItem("demoUser");
     let playing = false;
-    const localHistory = [];
+    const slotSymbols = ["🍒", "🍋", "🔔", "⭐", "7️⃣"];
+    const localHistory = JSON.parse(localStorage.getItem("demoHistory") || "[]");
 
     function setBalance(balance) {
       document.getElementById("headerBalance").textContent = balance;
@@ -386,53 +368,47 @@
       localHistory.splice(8);
       document.getElementById("historyList").innerHTML = localHistory
         .map((item) => `<div class="history-item"><span>${item}</span></div>`).join("");
+      localStorage.setItem("demoHistory", JSON.stringify(localHistory));
     }
 
-    document.getElementById("loginBtn").onclick = async () => {
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const message = document.getElementById("authMessage");
-      message.textContent = "جاري التحقق...";
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (error) {
-        if (error.code === "auth/user-not-found" || error.code === "auth/invalid-credential") {
-          try {
-            await createUserWithEmailAndPassword(auth, email, password);
-          } catch {
-            message.textContent = "تأكد من صحة البريد وكلمة المرور.";
-          }
-        } else {
-          message.textContent = "تعذر تسجيل الدخول.";
-        }
-      }
-    };
+    function getBalance() {
+      return Number(localStorage.getItem("demoBalance") || "1000");
+    }
 
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      if (!user) {
-        document.getElementById("authSection").classList.remove("hidden");
-        document.getElementById("appSection").classList.add("hidden");
-        document.getElementById("logoutBtn").classList.add("hidden");
-        return;
-      }
+    function setSavedBalance(balance) {
+      localStorage.setItem("demoBalance", String(balance));
+      setBalance(balance);
+    }
+
+    function showLoggedIn(email) {
+      currentUser = email;
+      localStorage.setItem("demoUser", email);
       document.getElementById("authSection").classList.add("hidden");
       document.getElementById("appSection").classList.remove("hidden");
       document.getElementById("logoutBtn").classList.remove("hidden");
-      document.getElementById("spinBtn").disabled = true;
-      setBalance("...");
-      try {
-        const response = await initializeWallet();
-        if (auth.currentUser?.uid === user.uid) {
-          setBalance(response.data.balance);
-          document.getElementById("spinBtn").disabled = false;
-        }
-      } catch {
-        if (auth.currentUser?.uid === user.uid) {
-          document.getElementById("playMessage").textContent = "تعذر تحميل الرصيد.";
-        }
+      setSavedBalance(getBalance());
+      if (localHistory.length) addHistory(localHistory[0]);
+      document.getElementById("spinBtn").disabled = false;
+    }
+
+    document.getElementById("loginBtn").onclick = () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("authMessage");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) {
+        message.textContent = "أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.";
+        return;
       }
-    });
+      message.textContent = "";
+      showLoggedIn(email);
+    };
+
+    if (currentUser) {
+      showLoggedIn(currentUser);
+    } else {
+      document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("appSection").classList.add("hidden");
+    }
 
     document.querySelectorAll(".game-card").forEach((card) => {
       card.onclick = () => {
@@ -452,50 +428,56 @@
 
     document.getElementById("spinBtn").onclick = async () => {
       if (playing || !currentUser) return;
-      const player = currentUser;
       const bet = Number(document.getElementById("bet").value);
       const button = document.getElementById("spinBtn");
       const reels = ["reel1", "reel2", "reel3"].map((id) => document.getElementById(id));
+      const balance = getBalance();
+      if (!Number.isSafeInteger(bet) || bet < 10 || bet > 1000) {
+        document.getElementById("playMessage").textContent = "الرهان يجب أن يكون من 10 إلى 1,000 نقطة.";
+        return;
+      }
+      if (balance < bet) {
+        document.getElementById("playMessage").textContent = "الرصيد غير كافٍ.";
+        return;
+      }
       playing = true;
       button.disabled = true;
       document.getElementById("playMessage").textContent = "تدور البكرات...";
       reels.forEach((reel) => reel.classList.add("spinning"));
-      try {
-        const response = await playTableGame({
-          game: "slots",
-          bet,
-          choice: null,
-          requestId: crypto.randomUUID(),
-        });
-        if (auth.currentUser?.uid !== player.uid) return;
-        await new Promise((resolve) => setTimeout(resolve, 900));
-        reels.forEach((reel) => reel.classList.remove("spinning"));
-        const result = response.data;
-        result.symbols.forEach((symbol, index) => { reels[index].textContent = symbol; });
-        setBalance(result.balance);
-        const text = result.outcome === "لا يوجد فوز"
-          ? "حظ أوفر في المرة القادمة"
-          : `${result.outcome} — الربح ${result.payout} نقطة`;
-        document.getElementById("playMessage").textContent = text;
-        addHistory(text);
-      } catch (error) {
-        reels.forEach((reel) => reel.classList.remove("spinning"));
-        if (auth.currentUser?.uid === player.uid) {
-          document.getElementById("playMessage").textContent =
-            error.code === "functions/failed-precondition"
-              ? "الرصيد غير كافٍ أو قيمة الرهان غير صالحة."
-              : "تعذر تنفيذ الجولة.";
-        }
-      } finally {
-        if (auth.currentUser?.uid === player.uid) button.disabled = false;
-        playing = false;
-      }
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      reels.forEach((reel) => reel.classList.remove("spinning"));
+
+      const symbols = Array.from({ length: 3 }, () =>
+        slotSymbols[Math.floor(Math.random() * slotSymbols.length)]
+      );
+      const counts = new Map();
+      symbols.forEach((symbol) => counts.set(symbol, (counts.get(symbol) || 0) + 1));
+      const matching = [...counts.values()].sort((a, b) => b - a)[0];
+      const multiplier = matching === 3 ? 5 : matching === 2 ? 2 : 0;
+      const payout = bet * multiplier;
+      const nextBalance = balance - bet + payout;
+      symbols.forEach((symbol, index) => { reels[index].textContent = symbol; });
+      setSavedBalance(nextBalance);
+
+      const text = payout > 0
+        ? `فوز ×${multiplier} — الربح ${payout} نقطة`
+        : "حظ أوفر في المرة القادمة";
+      document.getElementById("playMessage").textContent = text;
+      addHistory(text);
+      button.disabled = false;
+      playing = false;
     };
 
     document.getElementById("historyBtn").onclick = () => {
       document.getElementById("historyDrawer").classList.toggle("hidden");
     };
-    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+    document.getElementById("logoutBtn").onclick = () => {
+      localStorage.removeItem("demoUser");
+      currentUser = null;
+      document.getElementById("authSection").classList.remove("hidden");
+      document.getElementById("appSection").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+    };
     document.querySelectorAll(".nav-item").forEach((item) => {
       item.onclick = () => {
         document.querySelectorAll(".nav-item").forEach((nav) => nav.classList.remove("active"));
