@@ -3,198 +3,362 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>عجلة الحظ الترفيهية</title>
+  <title>آلة السلوټ</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    :root {
+      --navy: #071d4a;
+      --panel: #17283f;
+      --panel-light: #263d58;
+      --gold: #ca882c;
+      --gold-light: #b78535;
+      --cyan: #42b7da;
+      --text: #f7f9ff;
+    }
     body {
-      margin: 0; background: #0f172a; color: #f8fafc;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-height: 100vh; padding: 16px;
+      margin: 0;
+      min-height: 100vh;
+      background: var(--navy);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+    .app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      padding: 48px 18px 20px;
     }
     .card {
-      background: #1e293b; border-radius: 16px; padding: 20px;
-      width: 100%; max-width: 380px; box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      width: 100%;
+      margin: 0 auto;
+      background: #0d2351;
+      border-radius: 22px;
+      padding: 14px 10px 18px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+    }
+    .game-title {
+      margin: 8px 4px 22px;
+      text-align: center;
+      color: var(--cyan);
+      font-size: 27px;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      margin: 0 9px 30px;
+    }
+    .category-grid button {
+      height: 70px;
+      border: 0;
+      border-radius: 23px;
+      background: var(--panel);
+      color: #f4f7fc;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: default;
+    }
+    .category-grid button.active {
+      background: linear-gradient(145deg, #df9d29, #af7625);
+      color: #202737;
+    }
+    .slot-heading {
+      margin: 0 0 26px;
+      text-align: center;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 800;
+    }
+    .slot-heading .slot-icon {
+      display: inline-block;
+      vertical-align: -2px;
+      margin-right: 5px;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: #f9fafc;
+      color: #dca62f;
+      font-size: 29px;
+      line-height: 38px;
+    }
+    .slot-screen {
+      height: 118px;
+      margin: 0 26px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      background: linear-gradient(145deg, #17263b, #263b55);
+      border: 1px solid #4b6478;
+      border-radius: 21px;
+      overflow: hidden;
+    }
+    .reel {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 48px;
+      filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.18));
+    }
+    .reel:first-child { border-left: 0; }
+    .reel.spinning {
+      animation: reelSpin 180ms linear infinite;
+    }
+    @keyframes reelSpin {
+      0% { transform: translateY(-8px); }
+      50% { transform: translateY(8px); }
+      100% { transform: translateY(-8px); }
+    }
+    .bet-row {
+      margin: 0 26px 9px;
+    }
+    .bet-row input {
+      width: 100%;
+      height: 78px;
+      border: 1px solid #4b6478;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #17263b, #263b55);
+      color: #fff;
+      text-align: center;
+      font-size: 32px;
+      font-weight: 700;
+      outline: none;
+    }
+    .spin-btn {
+      width: calc(100% - 52px);
+      height: 75px;
+      margin: 14px 26px 0;
+      border: 0;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #c79538, #b17b2f);
+      color: #121827;
+      font-size: 27px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .spin-btn:disabled {
+      opacity: 0.58;
+      cursor: wait;
+    }
+    #result {
+      min-height: 48px;
+      margin: 12px 20px 0;
+      color: #f1bf5a;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .balance {
+      margin: 10px 26px 0;
+      color: #9cd9ef;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .logout {
+      width: calc(100% - 52px);
+      height: 76px;
+      margin: 9px 26px 0;
+      border: 0;
+      border-radius: 20px;
+      background: #263b55;
+      color: #fff;
+      font-size: 23px;
+      font-weight: 700;
+    }
+    .auth {
+      width: 100%;
+      min-height: 220px;
+      margin: 55px auto 0;
+      border-radius: 24px;
+      background: #0d2351;
+      padding: 28px 24px;
       text-align: center;
     }
-    input {
-      width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px;
-      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 16px;
+    .auth h1 { margin: 0 0 18px; color: #42b7da; font-size: 25px; }
+    .auth input {
+      width: 100%;
+      height: 54px;
+      margin-bottom: 10px;
+      border: 1px solid #4b6478;
+      border-radius: 14px;
+      background: #17263b;
+      color: #fff;
+      padding: 0 14px;
+      font-size: 16px;
     }
-    button {
-      width: 100%; padding: 14px; margin-top: 10px; border: none; border-radius: 12px;
-      background: #f59e0b; color: #0f172a; font-weight: bold; font-size: 17px; cursor: pointer;
+    .auth button {
+      width: 100%;
+      height: 54px;
+      border: 0;
+      border-radius: 14px;
+      background: #c9953c;
+      color: #101827;
+      font-size: 18px;
+      font-weight: 800;
     }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .secondary { background: #334155; color: #f8fafc; font-size: 14px; padding: 10px; }
-    .balance-box {
-      background: #0f172a; padding: 12px; border-radius: 12px;
-      margin-bottom: 16px; font-size: 18px; font-weight: bold; color: #38bdf8;
-    }
-    .wheel-wrap { position: relative; width: 280px; height: 280px; margin: 0 auto 16px; }
-    canvas { width: 100%; height: 100%; border-radius: 50%; border: 4px solid #f59e0b; }
-    .pointer {
-      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-      width: 0; height: 0; border-left: 14px solid transparent;
-      border-right: 14px solid transparent; border-top: 24px solid #ef4444; z-index: 5;
-    }
-    #msg { margin-top: 10px; font-size: 15px; min-height: 22px; color: #fbbf24; }
-    .hidden { display: none; }
+    #authMessage { min-height: 22px; margin-top: 10px; color: #ff9e9e; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
+  <main class="app">
+    <section id="authSection" class="auth">
+      <h1>آلة السلوټ الافتراضية</h1>
+      <input id="email" type="email" inputmode="email" placeholder="البريد الإلكتروني" />
+      <input id="password" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
+      <button id="loginBtn" type="button">دخول / إنشاء حساب</button>
+      <div id="authMessage"></div>
+    </section>
 
-  <div id="authSection" class="card">
-    <h2>🎡 عجلة الحظ الافتراضية</h2>
-    <p style="color:#94a3b8; font-size:14px;">سجّل بالبريد الإلكتروني واحصل على 1,000 نقطة افتراضية مجانًا</p>
-    <input type="email" id="email" placeholder="البريد الإلكتروني" />
-    <input type="password" id="password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
-    <button id="loginBtn">دخول / إنشاء حساب جديد</button>
-    <div id="authMsg" style="color:#f87171; font-size:13px; margin-top:10px;"></div>
-  </div>
+    <section id="gameSection" class="card hidden">
+      <h1 class="game-title">رصيدك الافتراضي: نقطة</h1>
 
-  <div id="gameSection" class="card hidden">
-    <div class="balance-box">رصيدك الافتراضي: <span id="balance">0</span> نقطة</div>
-    <div class="wheel-wrap">
-      <div class="pointer"></div>
-      <canvas id="wheel" width="300" height="300"></canvas>
-    </div>
-    <button id="spinBtn">أدر العجلة (تكلفة 50 نقطة)</button>
-    <div id="msg"></div>
-    <button id="logoutBtn" class="secondary">تسجيل الخروج</button>
-  </div>
+      <div class="category-grid" aria-label="أقسام اللعبة">
+        <button type="button" class="active">سلوټ</button>
+        <button type="button" tabindex="-1">روليت</button>
+        <button type="button" tabindex="-1">عجلة الحظ</button>
+        <button type="button" tabindex="-1">باكارات</button>
+        <button type="button" tabindex="-1">بوكر فيديو</button>
+        <button type="button" tabindex="-1">بلاك جاك</button>
+      </div>
+
+      <h2 class="slot-heading">آلة السلوټ <span class="slot-icon">🎰</span></h2>
+
+      <div class="slot-screen" aria-label="نتيجة بكرات السلوټ">
+        <div class="reel" id="reel1">🍒</div>
+        <div class="reel" id="reel2">🍋</div>
+        <div class="reel" id="reel3">🔔</div>
+      </div>
+
+      <div class="bet-row">
+        <input id="bet" type="number" min="10" max="1000" step="10" value="10" aria-label="قيمة الرهان" />
+      </div>
+
+      <button id="spinBtn" class="spin-btn" type="button">أدر البكرات</button>
+      <div id="result" aria-live="polite"></div>
+      <div class="balance">الرصيد: <span id="balance">0</span> نقطة</div>
+      <button id="logoutBtn" class="logout" type="button">تسجيل الخروج</button>
+    </section>
+  </main>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 
-    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyCR_reAHj87zez0M5szQW7hVVbT7M3U7eY",
-  authDomain: "free-game-casino.firebaseapp.com",
-  projectId: "free-game-casino",
-  storageBucket: "free-game-casino.firebasestorage.app",
-  messagingSenderId: "963467176071",
-  appId: "1:963467176071:web:5fccbacc91b9259e8c7022",
-  measurementId: "G-JHFQ3FYQS2"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyCR_reAHj87zez0M5szQW7hVVbT7M3U7eY",
+      authDomain: "free-game-casino.firebaseapp.com",
+      projectId: "free-game-casino",
+      storageBucket: "free-game-casino.firebasestorage.app",
+      messagingSenderId: "963467176071",
+      appId: "1:963467176071:web:5fccbacc91b9259e8c7022",
+      measurementId: "G-JHFQ3FYQS2"
+    };
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    const functions = getFunctions(app, "us-central1");
+    const initializeWallet = httpsCallable(functions, "initializeWallet");
+    const playTableGame = httpsCallable(functions, "playTableGame");
 
-    const prizes = new Array(0, 100, 20, 250, 0, 150, 500, 50);
-    const colors = ["#334155", "#0284c7", "#475569", "#d97706", "#334155", "#059669", "#dc2626", "#7c3aed"];
-    const canvas = document.getElementById("wheel");
-    const ctx = canvas.getContext("2d");
-    let currentAngle = 0;
-    let isSpinning = false;
-    let currentPoints = 0;
     let currentUser = null;
-
-    function drawWheel() {
-      const arc = (2 * Math.PI) / prizes.length;
-      ctx.clearRect(0, 0, 300, 300);
-      for (let i = 0; i < prizes.length; i++) {
-        const angle = currentAngle + i * arc;
-        ctx.beginPath();
-        ctx.fillStyle = colors[i];
-        ctx.moveTo(150, 150);
-        ctx.arc(150, 150, 145, angle, angle + arc);
-        ctx.fill();
-        ctx.save();
-        ctx.translate(150, 150);
-        ctx.rotate(angle + arc / 2);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 16px sans-serif";
-        ctx.textAlign = "right";
-        ctx.fillText(prizes[i] + " نقطة", 130, 6);
-        ctx.restore();
-      }
-    }
-    drawWheel();
+    let playing = false;
 
     document.getElementById("loginBtn").onclick = async () => {
       const email = document.getElementById("email").value.trim();
-      const pass = document.getElementById("password").value;
-      const authMsg = document.getElementById("authMsg");
-      authMsg.textContent = "جاري التحقق...";
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("authMessage");
+      message.textContent = "جاري التحقق...";
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
-        if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (error) {
+        if (error.code === "auth/user-not-found" || error.code === "auth/invalid-credential") {
           try {
-            const cred = await createUserWithEmailAndPassword(auth, email, pass);
-            await setDoc(doc(db, "users", cred.user.uid), { email, points: 1000 });
-          } catch (e) {
-            authMsg.textContent = "تأكد من صحة البريد وأن كلمة المرور 6 أحرف على الأقل.";
+            await createUserWithEmailAndPassword(auth, email, password);
+          } catch {
+            message.textContent = "تأكد من صحة البريد وأن كلمة المرور 6 أحرف على الأقل.";
           }
         } else {
-          authMsg.textContent = "حدث خطأ: " + err.message;
+          message.textContent = "تعذر تسجيل الدخول. حاول مرة أخرى.";
         }
       }
     };
 
     onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        currentUser = user;
-        const ref = doc(db, "users", user.uid);
-        const snap = await getDoc(ref);
-        if (!snap.exists()) {
-          await setDoc(ref, { email: user.email, points: 1000 });
-          currentPoints = 1000;
-        } else {
-          currentPoints = snap.data().points;
-        }
-        document.getElementById("balance").textContent = currentPoints;
-        document.getElementById("authSection").classList.add("hidden");
-        document.getElementById("gameSection").classList.remove("hidden");
-      } else {
+      currentUser = user;
+      if (!user) {
         document.getElementById("authSection").classList.remove("hidden");
         document.getElementById("gameSection").classList.add("hidden");
+        return;
+      }
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("gameSection").classList.remove("hidden");
+      document.getElementById("spinBtn").disabled = true;
+      document.getElementById("balance").textContent = "...";
+      document.getElementById("result").textContent = "جاري تحميل الرصيد...";
+      try {
+        const response = await initializeWallet();
+        if (auth.currentUser?.uid !== user.uid) return;
+        document.getElementById("balance").textContent = response.data.balance;
+        document.getElementById("result").textContent = "";
+        document.getElementById("spinBtn").disabled = false;
+      } catch {
+        if (auth.currentUser?.uid === user.uid) {
+          document.getElementById("result").textContent = "تعذر تحميل الرصيد.";
+        }
       }
     });
 
     document.getElementById("spinBtn").onclick = async () => {
-      if (isSpinning || currentPoints < 50) {
-        if (currentPoints < 50) document.getElementById("msg").textContent = "رصيدك أقل من 50 نقطة!";
-        return;
-      }
-      isSpinning = true;
-      document.getElementById("spinBtn").disabled = true;
-      document.getElementById("msg").textContent = "حظًا موفقًا...";
+      if (playing || !currentUser) return;
+      const player = currentUser;
+      const bet = Number(document.getElementById("bet").value);
+      const button = document.getElementById("spinBtn");
+      const reels = ["reel1", "reel2", "reel3"].map((id) => document.getElementById(id));
+      playing = true;
+      button.disabled = true;
+      document.getElementById("result").textContent = "تدور البكرات...";
+      reels.forEach((reel) => reel.classList.add("spinning"));
 
-      currentPoints -= 50;
-      document.getElementById("balance").textContent = currentPoints;
+      try {
+        const response = await playTableGame({
+          game: "slots",
+          bet,
+          choice: null,
+          requestId: crypto.randomUUID(),
+        });
+        if (auth.currentUser?.uid !== player.uid) return;
 
-      const winIndex = Math.floor(Math.random() * prizes.length);
-      const sliceDeg = 360 / prizes.length;
-      const targetDeg = 360 * 5 + (270 - (winIndex * sliceDeg + sliceDeg / 2));
-      const targetRad = (targetDeg * Math.PI) / 180;
-      const startRad = currentAngle;
-      const duration = 3500;
-      const startTime = performance.now();
-
-      function animate(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const ease = 1 - Math.pow(1 - progress, 3);
-        currentAngle = startRad + (targetRad - startRad) * ease;
-        drawWheel();
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        } else {
-          currentAngle %= 2 * Math.PI;
-          const won = prizes[winIndex];
-          currentPoints += won;
-          document.getElementById("balance").textContent = currentPoints;
-          document.getElementById("msg").textContent = won > 0 ? `مبروك! ربحت ${won} نقطة 🎉` : "حظ أوفر في المرة القادمة!";
-          updateDoc(doc(db, "users", currentUser.uid), { points: currentPoints });
-          isSpinning = false;
-          document.getElementById("spinBtn").disabled = false;
+        await new Promise((resolve) => setTimeout(resolve, 950));
+        reels.forEach((reel) => reel.classList.remove("spinning"));
+        const result = response.data;
+        result.symbols.forEach((symbol, index) => {
+          reels[index].textContent = symbol;
+        });
+        document.getElementById("balance").textContent = result.balance;
+        document.getElementById("result").textContent =
+          result.outcome === "لا يوجد فوز"
+            ? "حظ أوفر في المرة القادمة"
+            : `${result.outcome} — الربح ${result.payout} نقطة`;
+      } catch (error) {
+        reels.forEach((reel) => reel.classList.remove("spinning"));
+        if (auth.currentUser?.uid === player.uid) {
+          document.getElementById("result").textContent =
+            error.code === "functions/failed-precondition"
+              ? "الرصيد غير كافٍ أو قيمة الرهان غير صالحة."
+              : "تعذر تنفيذ الجولة.";
         }
+      } finally {
+        if (auth.currentUser?.uid === player.uid) button.disabled = false;
+        playing = false;
       }
-      requestAnimationFrame(animate);
     };
 
     document.getElementById("logoutBtn").onclick = () => signOut(auth);
